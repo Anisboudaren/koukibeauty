@@ -182,9 +182,8 @@ export function saveState(state: LmsState) {
 export async function hydrateFromApi(): Promise<LmsState> {
   const res = await fetch("/api/lms");
   if (!res.ok) throw new Error("Failed to load LMS");
-  const data = (await res.json()) as Omit<LmsState, "session">;
-  const current = loadState();
-  const next: LmsState = { ...data, session: current.session };
+  // The server says who is logged in (from the httpOnly cookie).
+  const next = (await res.json()) as LmsState;
   saveState(next);
   return next;
 }

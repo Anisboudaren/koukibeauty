@@ -207,7 +207,9 @@ export function HeroVideoBackground() {
         poster="/hero/desktop-hero-fallback.jpeg"
         aria-hidden
       >
-        <source src="/hero/vertical-hero.mp4" type="video/mp4" />
+        {/* Phones get a 1.1 MB version, bigger screens a 2 MB one (was 4.3 MB for everyone) */}
+        <source src="/hero/hero-540.mp4" type="video/mp4" media="(max-width: 767px)" />
+        <source src="/hero/hero-720.mp4" type="video/mp4" />
       </video>
 
       <div

@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { useLms } from "@/lib/lms/use-lms";
-import { createCourseOrder } from "@/lib/lms/store";
 import { DEFAULT_COURSE_PRICE } from "@/lib/lms/types";
 
 interface Props {
@@ -20,7 +19,7 @@ export function CourseAccessCta({
   firstLessonId,
   price = DEFAULT_COURSE_PRICE,
 }: Props) {
-  const { state, ready, apply } = useLms();
+  const { state, ready, refresh } = useLms();
   const [msg, setMsg] = useState("");
 
   if (!ready || !state) {
@@ -102,15 +101,19 @@ export function CourseAccessCta({
     );
   }
 
-  function requestAccess() {
+  async function requestAccess() {
     try {
-      const { state: next } = createCourseOrder({
-        studentId: student!.id,
-        courseId,
-        courseTitle,
-        amount: price,
+      const res = await fetch("/api/lms/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId }),
       });
-      apply(next);
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        setMsg(data?.error || "تعذّر إنشاء الطلب");
+        return;
+      }
+      await refresh();
       setMsg("تم إرسال الطلب — ستتواصل الإدارة عبر واتساب لتأكيد الدفع");
     } catch {
       setMsg("تعذّر إنشاء الطلب");

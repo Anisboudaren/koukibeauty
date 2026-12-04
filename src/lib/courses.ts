@@ -308,3 +308,14 @@ export function findLesson(
 export function getCategories(summaries: CourseSummary[]): string[] {
   return [...new Set(summaries.map((c) => c.category).filter(Boolean))];
 }
+
+/** Copy of a course safe for the public: lessons keep a "has video" marker but not the real YouTube id. */
+export function hideVideoIds(course: Course): Course {
+  return {
+    ...course,
+    modules: course.modules.map((m) => ({
+      ...m,
+      lessons: m.lessons.map((l) => ({ ...l, videoId: l.videoId ? "locked" : null })),
+    })),
+  };
+}

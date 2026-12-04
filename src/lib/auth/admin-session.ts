@@ -56,3 +56,34 @@ export async function verifyAdminSession(
   if (!timingSafeEqualHex(sig, expected)) return null;
   return userId;
 }
+
+/* ---------- Student session (same secret, different message so the two can never be swapped) ---------- */
+
+export const STUDENT_COOKIE = "kouki_student";
+
+export async function signStudentSession(userId: string): Promise<string> {
+  const sig = await hmacHex(`student:${userId}`);
+  return `${userId}.${sig}`;
+}
+
+export async function verifyStudentSession(
+  cookieValue: string | undefined | null
+): Promise<string | null> {
+  if (!cookieValue) return null;
+  const dot = cookieValue.indexOf(".");
+  if (dot <= 0) return null;
+  const userId = cookieValue.slice(0, dot);
+  const sig = cookieValue.slice(dot + 1);
+  if (!userId || !sig) return null;
+  const expected = await hmacHex(`student:${userId}`);
+  if (!timingSafeEqualHex(sig, expected)) return null;
+  return userId;
+}
+
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: 60 * 60 * 24 * 30,
+};

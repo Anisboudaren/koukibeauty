@@ -5,7 +5,8 @@ import { SiteFooter } from "@/components/home/site-footer";
 import { CoursesCatalog } from "@/components/courses/courses-catalog";
 import { getCategories, getCourseSummaries } from "@/lib/courses";
 
-export const dynamic = "force-dynamic";
+/** Served from the CDN; refreshed when an admin saves a course (revalidatePath) or hourly. */
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "جميع الدورات والبرامج",

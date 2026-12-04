@@ -5,7 +5,8 @@ import {
   saveCourse,
 } from "@/lib/courses";
 import type { Course } from "@/lib/types";
-import { requireAdminApi } from "@/lib/auth/admin";
+import { getAdminFromCookies, requireAdminApi } from "@/lib/auth/admin";
+import { hideVideoIds } from "@/lib/courses";
 import { revalidateCoursePages } from "@/lib/revalidate-courses";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export async function GET(
   const { id } = await params;
   const course = await getCourseById(id);
   if (!course) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
-  return NextResponse.json(course);
+  const admin = await getAdminFromCookies();
+  return NextResponse.json(admin ? course : hideVideoIds(course));
 }
 
 export async function PUT(

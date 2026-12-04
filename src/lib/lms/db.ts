@@ -33,17 +33,25 @@ function mapStudent(
   };
 }
 
-export async function loadLmsStateFromDb(): Promise<Omit<LmsState, "session">> {
+/**
+ * Load LMS data. Pass a student id to load ONLY that student's own records
+ * (what a logged-in student may see). Without it, everything (admin only).
+ */
+export async function loadLmsStateFromDb(
+  onlyUserId?: string
+): Promise<Omit<LmsState, "session">> {
+  const byUser = onlyUserId ? { userId: onlyUserId } : {};
   const [users, courseOrders, certificateOrders, progressRows, moduleLessonCounts] =
     await Promise.all([
       prisma.user.findMany({
-        where: { role: "STUDENT" },
+        where: { role: "STUDENT", ...(onlyUserId ? { id: onlyUserId } : {}) },
         include: { enrollments: { select: { courseId: true } } },
         orderBy: { createdAt: "desc" },
       }),
-      prisma.courseOrder.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.certificateOrder.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.courseOrder.findMany({ where: byUser, orderBy: { createdAt: "desc" } }),
+      prisma.certificateOrder.findMany({ where: byUser, orderBy: { createdAt: "desc" } }),
       prisma.lessonProgress.findMany({
+        where: byUser,
         select: { userId: true, courseId: true, lessonId: true },
       }),
       prisma.module.findMany({

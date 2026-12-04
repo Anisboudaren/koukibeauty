@@ -74,7 +74,6 @@ export function FounderSection() {
               fill
               className="object-contain object-center drop-shadow-[0_20px_50px_rgba(246,198,206,0.12)]"
               sizes="(max-width: 1024px) 90vw, 45vw"
-              priority
             />
           </div>
         </FadeIn>

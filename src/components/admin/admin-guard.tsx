@@ -18,7 +18,8 @@ export function AdminGuard({ children }: { children: ReactNode }) {
       void (async () => {
         try {
           const res = await fetch("/api/auth/me");
-          if (!res.ok) throw new Error("unauthorized");
+          const me = (await res.json().catch(() => null)) as { authenticated?: boolean } | null;
+          if (!res.ok || !me?.authenticated) throw new Error("unauthorized");
           if (cancelled) return;
           setSession({ role: "admin" });
           setStatus("ok");

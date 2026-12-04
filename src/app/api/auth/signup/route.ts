@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
+import { getAdminFromCookies } from "@/lib/auth/admin";
+import {
+  SESSION_COOKIE_OPTIONS,
+  STUDENT_COOKIE,
+  signStudentSession,
+} from "@/lib/auth/admin-session";
 
 export async function POST(request: Request) {
   try {
@@ -106,11 +112,16 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       role: "student",
       user,
     });
+    // Log her in — unless an admin is creating the account from the dashboard.
+    if (!(await getAdminFromCookies())) {
+      res.cookies.set(STUDENT_COOKIE, await signStudentSession(user.id), SESSION_COOKIE_OPTIONS);
+    }
+    return res;
   } catch (e) {
     console.error(e);
     return NextResponse.json(

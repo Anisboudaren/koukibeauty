@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getActiveStudentId } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 /** Create a certificate order directly in the DB (visible to admin immediately). */
 export async function POST(request: Request) {
+  // Who she is comes from her login cookie, never from the request body.
+  const studentId = await getActiveStudentId();
+  if (!studentId) {
+    return NextResponse.json({ error: "سجّلي الدخول أولاً" }, { status: 401 });
+  }
   try {
     const body = (await request.json()) as {
       studentId?: string;
@@ -12,7 +18,6 @@ export async function POST(request: Request) {
       courseTitle?: string;
     };
 
-    const studentId = body.studentId?.trim();
     const courseId = body.courseId?.trim();
     const courseTitle = body.courseTitle?.trim();
 

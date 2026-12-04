@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth/password";
-import { ADMIN_COOKIE, signAdminSession } from "@/lib/auth/admin-session";
+import {
+  ADMIN_COOKIE,
+  SESSION_COOKIE_OPTIONS,
+  STUDENT_COOKIE,
+  signAdminSession,
+  signStudentSession,
+} from "@/lib/auth/admin-session";
 
 export async function POST(request: Request) {
   try {
@@ -64,10 +70,11 @@ export async function POST(request: Request) {
         path: "/",
         maxAge: 60 * 60 * 24 * 14,
       });
+      res.cookies.set(STUDENT_COOKIE, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
       return res;
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       ok: true,
       role: "student",
       user: {
@@ -76,6 +83,9 @@ export async function POST(request: Request) {
         email: user.email,
       },
     });
+    res.cookies.set(STUDENT_COOKIE, await signStudentSession(user.id), SESSION_COOKIE_OPTIONS);
+    res.cookies.set(ADMIN_COOKIE, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
+    return res;
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "تعذّر الدخول" }, { status: 500 });

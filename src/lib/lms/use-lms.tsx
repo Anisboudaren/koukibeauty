@@ -59,24 +59,20 @@ function useLmsStore(): LmsContextValue {
   const { showBusy, hideBusy } = useBusy();
 
   const refresh = useCallback(async () => {
+    // Visitors who never logged in don't need any data: skip the server call.
+    if (!loadSession()) {
+      const empty = store.emptyLmsState();
+      store.saveState(empty); // also wipes any old cached copy of other students' data
+      setState(empty);
+      return;
+    }
     try {
-      const [lmsRes, meRes] = await Promise.all([
-        fetch("/api/lms"),
-        fetch("/api/auth/me"),
-      ]);
+      const lmsRes = await fetch("/api/lms", { cache: "no-store" });
       if (!lmsRes.ok) throw new Error("lms fetch failed");
-      const data = (await lmsRes.json()) as Omit<LmsState, "session">;
-      let session = loadSession();
-      if (meRes.ok) {
-        session = { role: "admin" };
-        saveSession(session);
-      } else if (session?.role === "admin") {
-        // Admin cookie expired — keep a student session if one exists
-        const fallback = store.loadState().session;
-        session = fallback?.role === "student" ? fallback : null;
-        saveSession(session);
-      }
-      const next: LmsState = { ...data, session };
+      // The server decides the session from the login cookie. An old
+      // browser-only session without a cookie becomes "logged out" here.
+      const next = (await lmsRes.json()) as LmsState;
+      saveSession(next.session);
       setState(next);
       store.saveState(next);
     } catch {
@@ -102,6 +98,9 @@ function useLmsStore(): LmsContextValue {
 
   const persistRemote = useCallback(
     (next: LmsState, opts?: ApplyOptions) => {
+      // Only admins save full snapshots. Students' actions go through their
+      // own endpoints (orders, certificates, progress) — nothing to push here.
+      if (next.session?.role !== "admin") return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       const quiet = opts?.quiet === true;
       if (!quiet && !busyActive.current) {

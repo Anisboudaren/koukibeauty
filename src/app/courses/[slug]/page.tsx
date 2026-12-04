@@ -9,7 +9,13 @@ import { getEffectivePrice, hasPromo } from "@/lib/types";
 import { absoluteUrl } from "@/lib/seo";
 import { CheckCircle, PlayCircle } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+/** Served from the CDN; refreshed when an admin saves a course (revalidatePath) or hourly. */
+export const revalidate = 3600;
+
+/** Build each course page on its first visit, then cache it. */
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,

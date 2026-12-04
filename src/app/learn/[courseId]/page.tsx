@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { VideoPlayer } from "@/components/video/video-player";
 import { CurriculumSheet } from "@/components/video/curriculum-sheet";
 import { LearnAccessGate } from "@/components/learn/learn-access-gate";
-import { getAllLessons, getCourseById } from "@/lib/courses";
+import { getAllLessons, getCourseById, hideVideoIds } from "@/lib/courses";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 
 export default async function LearnPage({
@@ -16,8 +16,10 @@ export default async function LearnPage({
 }) {
   const { courseId } = await params;
   const { lesson: lessonParam } = await searchParams;
-  const course = await getCourseById(courseId);
-  if (!course) notFound();
+  const fullCourse = await getCourseById(courseId);
+  if (!fullCourse) notFound();
+  // The real YouTube ids only come from the video API, after checking enrollment.
+  const course = hideVideoIds(fullCourse);
 
   const lessons = getAllLessons(course);
   const currentIndex = lessonParam

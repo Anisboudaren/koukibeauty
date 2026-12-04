@@ -77,7 +77,9 @@ export function SiteHeader({
   function logout() {
     clearSession();
     setMenuOpen(false);
-    window.location.href = "/";
+    void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+      window.location.href = "/";
+    });
   }
 
   return (
